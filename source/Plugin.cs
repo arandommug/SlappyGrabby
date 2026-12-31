@@ -1152,12 +1152,13 @@ public sealed partial class Plugin : IDalamudPlugin {
         commandKeys = new CommandKeys(keys, hearts, carrying, tailDrag, leashCommands, hugging);
         frameStart = new FrameStart(mainConfig, mouseOwner, leashMouse, perf, perfWindow, keys, phone, hearts, devWindow, tuningWindow, settingsWindow, optionsWindow, introWindow);
 
+        var marker = new InkMarker(skinPicker, skinNow, overlay, Ghosts, () => SelfActor()?.Address ?? 0, () => UiScale);   // (/slappy draw)
         slashCommands = new SlashCommands(
             new(settingsWindow, optionsWindow, introWindow, dangleWindow, faceWindow, signsWindow, rpWindow, games.Window, quickBarWindow, dpsWindow, gposeWindow, remoteToyWindow),
             new(devKey, devWindow, tuningWindow, perfWindow, faceCaptureWindow, timelineWindow, dpsDevWindow, handDemoWindow, perf, propBench, shots, propModels, floorDebug, bodyView,
                 faceRecorder, emoteRecorder, climaxCapture, frames.StepCommand, rest => PoseRecorder.Command(rest, scene, filesAhead, holds, dpsActors)),
             actorSettings, bodyCommands, namedCommands, switchCommands, dpsCommands, leashCommands, leashYanks, hearts, cumGroup, jets, interactionStop, statusNotes, characterStatus, quickBar,
-            phone, phoneSnap, signs, undressing, undressControls, ownToys, fight, tumbling, throwing, tipsiness, holdHandsKey, carrying, tailDrag, kissControls, lineUps, hugging, grabTits, games);
+            phone, phoneSnap, signs, undressing, undressControls, ownToys, fight, tumbling, throwing, tipsiness, holdHandsKey, carrying, tailDrag, kissControls, lineUps, hugging, grabTits, games, marker);
         endings = new Endings(Stops);
 
         // ---- told by the game, Dalamud and each other from here on
@@ -1210,7 +1211,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         hiddenNamePlates.Listen();
         targetCircle.Listen();
         var fetchBubble = new FetchBubble(mainConfig, propWishes, Save, () => phone.IsOut);
-        frames.Start(MakeFrameLists(slapsFelt, new DrawnDeltas(), () => { propPack.Keep(); propWishes.Step(); fetchBubble.Draw(); }, trips));   // (last: from here on the frame runs)
+        frames.Start(MakeFrameLists(slapsFelt, new DrawnDeltas(), () => { propPack.Keep(); propWishes.Step(); fetchBubble.Draw(); }, trips, marker, new HeldStandIns()));   // (last: from here on the frame runs)
     }
 
     // ---- where somebody's spot is (HoleSpots.cs)

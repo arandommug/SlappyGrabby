@@ -6,13 +6,12 @@ using Dalamud.Bindings.ImGui;
 namespace GrabbySlappy;
 
 public sealed partial class Plugin {
-    private FrameLists MakeFrameLists(System.Collections.Concurrent.ConcurrentQueue<Action> slapsFelt, DrawnDeltas drawnDeltas, Action propsToCome, Trips trips) {
+    private FrameLists MakeFrameLists(System.Collections.Concurrent.ConcurrentQueue<Action> slapsFelt, DrawnDeltas drawnDeltas, Action propsToCome, Trips trips, InkMarker marker, HeldStandIns held) {
         // (what's set on a thread while someone else's hands are worked on: nobody's - one that threw may have left it)
         Action clear = Acting.Scope.Clear;
         Action<string, Action> timed = frameWatch.RunStep, drawn = frameWatch.RunUiStep;
         Action<string, Exception> say = (line, ex) => Log.Error(ex, $"Slappy & Grabby: {new OurText(line)}.");
         FrameSteps List(CrashNote.Phase phase, bool rests, params FrameSteps.Step[] steps) => new(phase, rests, clear, phase == CrashNote.Phase.Ui ? drawn : timed, say, null, steps);
-        var held = new HeldStandIns();   // (whose leash, phone or stick is in a hand this frame)
         var doings = new Doings(scene, names, holds, phone, fight, hugging, toybox, pairs.All, ownActors);
         return new FrameLists(
             // (before the game's own update)
@@ -157,6 +156,7 @@ public sealed partial class Plugin {
                 new("first person head", povHead.Apply),      // (a test: your head shrunk in first person - last, after everything that poses it)
                 new("fluid spots", jets.FluidRecordPre),          // (the liquids' spots: Customize+ measured against the body as we leave it)
                 new("clamp spots", () => { if(config.MeasuredSpots) { using var read = toyRemote.ReadRuns(); ToysOnBodies.RecordClamps(read.Runs); } }),
+                new("ink", marker.Show),   // (on your skin as posed: after all that moves it)
                 new("spots used", MeasuredBodies.MeasuredRecordUsed),
                 new("shafts as left", shafts.ShaftsLeft),           // (the shafts' lengths: the same - ShaftsDrawn.cs)
                 // (last: what's measured above is against the shaft with its spacing on, as the hands had it. Taken off before, it'd count twice)
@@ -289,7 +289,7 @@ public sealed partial class Plugin {
                 new("face pose export", facePose.Update),
                 new("interaction", () => {
                     handFrame.NoteTarget(Targets.Target != null || Targets.SoftTarget != null);
-                    if(!fight.Down && !PassedOut.Me && !drool.UpdateDroolPick() && !mouseOwner.BlocksGrab && !dpsPick.UpdateDpsPick(mainConfig) && !shaftTipPick.UpdatePenisTipPick() && !fluidPick.UpdateFluidPick() && !kissControls.UpdateLipsPick() && !cumAim.UpdateCumAim() && !leashMouse.Update(interaction.OverlayUp)) ownActors.UpdateInteractionAs(handModes.Locked, kissControls.Mine);
+                    if(!fight.Down && !PassedOut.Me && !drool.UpdateDroolPick() && !mouseOwner.BlocksGrab && !marker.Update() && !dpsPick.UpdateDpsPick(mainConfig) && !shaftTipPick.UpdatePenisTipPick() && !fluidPick.UpdateFluidPick() && !kissControls.UpdateLipsPick() && !cumAim.UpdateCumAim() && !leashMouse.Update(interaction.OverlayUp)) ownActors.UpdateInteractionAs(handModes.Locked, kissControls.Mine);
                     else if(mouseOwner.ByHand) interaction.HandButtons();   // (even over another picker the hand can let go)
                 }, grabbing.EndGrab),
                 new("zoom lock", leashMouse.UpdateZoomLock),

@@ -7,7 +7,7 @@ namespace GrabbySlappy;
 // The first match wins. Toys and DPS can pass the text on to the next row.
 internal static class CommandTable {
     internal enum Verb {
-        Tuning, Caffeine, Loose, CumActors, Perf, Debug, Mark, Enable, Heart, Climax, Aim, Group, ClearGroup, Cum, Floor, Body, TestGpose,
+        Tuning, Caffeine, Ink, Loose, CumActors, Perf, Debug, Mark, Enable, Heart, Climax, Aim, Group, ClearGroup, Cum, Floor, Body, TestGpose,
         Gape, Belly, PushOut, ClimaxTest, Clean, Penis, Firm, CleanMe, Squirt, Milk, FluidsStop, Flood, Dev, Key, Stop, Move, Dangle,
         Faces, Signs, Status, StatusName, Props, Games, Bar, BarSettings, Photo, SignsOff, FaceRecord, FaceCapture, Face, PoseRecord, Step, Sign,
         EmoteRecord, Emote, Timeline, DpsDev, Capture, Skeletons, HandDemo, Redress, DressTarget, Toys, Remote, Dps, Fight, Drop, Count,
@@ -23,6 +23,7 @@ internal static class CommandTable {
     private static readonly Row[] Rows = [
         new(Verb.Tuning, ["tuning"], Who: Gate.Tuning),
         new(Verb.Caffeine, ["caffeine"], Form.Optional),
+        new(Verb.Ink, ["draw"], Form.Optional),
         new(Verb.Loose, ["prop dev"], Form.Optional, Gate.Dev),
         new(Verb.CumActors, ["cumactors"], Who: Gate.Dev),
         new(Verb.Perf, ["perf"], Form.Optional),

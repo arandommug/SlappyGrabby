@@ -36,6 +36,7 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
     private DepthProbe? probe;
     private readonly LatestJob<DepthProbe> makingWide = new(unwanted => unwanted.Dispose());
     private DepthProbe? wideProbe;
+    private InkGpu? ink;
     public DepthPatch? Wide { get; private set; }      // (a second, wider look: SurfaceWish.Wide)
     private readonly List<Card> cards = new();
     private readonly ConditionalWeakTable<GhostSkinMesh, object> bad = new();   // (couldn't be put on the card: left out, for as long as there's that mesh)
@@ -157,6 +158,10 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
         cards.Remove(oldest);
     }
 
+    /// <summary>What's drawn on your skin (InkGpu.cs).</summary>
+    public bool DrawInk(ID3D11DeviceContext* immediate, ID3D11Texture2D* backbuffer, ID3D11Texture2D* sceneDepth, Vector2 sceneSize, InkFrame frame) =>
+        (ink ??= new InkGpu((nint)device)).Draw(immediate, backbuffer, sceneDepth, sceneSize, frame);
+
     // ---- the props' smoke, flames and pours
 
     /// <summary>(On another thread) the smoke's part, if its pictures have been read. What goes wrong with it comes out where it's drawn, and is only smoke's.</summary>
@@ -243,6 +248,7 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
         fire?.ReleaseTargets();
         probe?.ReleaseTargets();
         wideProbe?.ReleaseTargets();
+        ink?.ReleaseTargets();
     }
 
     /// <summary>(It may wait: not in the middle of a frame. Any thread, once it's not drawn with any more.)</summary>
@@ -261,6 +267,9 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
         wideProbe?.Dispose();
         wideProbe = null;
         overlay.Dispose();
+        var inkDone = ink?.Drain(Patience) ?? true;
+        ink?.Dispose();
+        ink = null;
         // (whatever's still being made uses the device: waited for, all of it together no longer than this. Not done by then: the device is left to it)
         var limit = new OverlayLimit(Patience);
         var done = makingEffects.Drain(limit.Left);
@@ -270,7 +279,7 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
         done &= makingWide.Drain(limit.Left);
         foreach(var card in cards) done &= card.Making.Drain(limit.Left);
         cards.Clear();
-        if(done) device->Release();
+        if(done && inkDone) device->Release();
         device = null;
     }
 }

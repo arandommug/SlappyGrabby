@@ -321,6 +321,12 @@
   HandPreviewRequest
   HandPreviewResult
   HiddenHead
+  InkDrawing
+  InkFrame
+  InkGpu
+  InkMesh
+  InkPoint
+  InkSheet
   IOverlayFrame
   JetLook
   KeptSkin
@@ -665,6 +671,9 @@
   IdleWearers
   IEveryGame
   IPlayersStand
+  InkMarker
+  InkPen
+  InkPicture
   IPropConsent
   Jets
   Jiggles

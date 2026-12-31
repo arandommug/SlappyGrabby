@@ -119,6 +119,7 @@ Bones | loose models unposed | looseModels.LooseUnposed
 Bones | first person head | povHead.Apply
 Bones | fluid spots | jets.FluidRecordPre
 Bones | clamp spots | () => { if(config.MeasuredSpots) { using var read = toyRemote.ReadRuns(); ToysOnBodies.RecordClamps(read.Runs); } }
+Bones | ink | marker.Show
 Bones | spots used | MeasuredBodies.MeasuredRecordUsed
 Bones | shafts as left | shafts.ShaftsLeft
 Bones | soft spacing off | shafts.SoftSpacingTakeOff
@@ -237,7 +238,7 @@ UiOn | games | games.Draw
 UiOn | passed out bubble | new PassedOutBubble(passedOut, mainConfig, Image).Draw
 UiOn | choke dial | new ChokeDial(chokes, mainConfig).Draw
 UiOn | face pose export | facePose.Update
-UiOn | interaction | () => { handFrame.NoteTarget(Targets.Target != null || Targets.SoftTarget != null); if(! fight.Down && ! PassedOut.Me && ! drool.UpdateDroolPick() && ! mouseOwner.BlocksGrab && ! dpsPick.UpdateDpsPick(mainConfig) && ! shaftTipPick.UpdatePenisTipPick() && ! fluidPick.UpdateFluidPick() && ! kissControls.UpdateLipsPick() && ! cumAim.UpdateCumAim() && ! leashMouse.Update(interaction.OverlayUp)) ownActors.UpdateInteractionAs(handModes.Locked, kissControls.Mine); else if(mouseOwner.ByHand) interaction.HandButtons(); } | grabbing.EndGrab
+UiOn | interaction | () => { handFrame.NoteTarget(Targets.Target != null || Targets.SoftTarget != null); if(! fight.Down && ! PassedOut.Me && ! drool.UpdateDroolPick() && ! mouseOwner.BlocksGrab && ! marker.Update() && ! dpsPick.UpdateDpsPick(mainConfig) && ! shaftTipPick.UpdatePenisTipPick() && ! fluidPick.UpdateFluidPick() && ! kissControls.UpdateLipsPick() && ! cumAim.UpdateCumAim() && ! leashMouse.Update(interaction.OverlayUp)) ownActors.UpdateInteractionAs(handModes.Locked, kissControls.Mine); else if(mouseOwner.ByHand) interaction.HandButtons(); } | grabbing.EndGrab
 UiOn | zoom lock | leashMouse.UpdateZoomLock
 UiOn | hand debug | () => { leading.DrawLeadDebug(); leashMouse.DrawLeashSpots(); handOverlay.DrawHandDebug(); }
 UiOn | action watch | doings.WatchActions | () => ActionWatch.Now?.Forget()

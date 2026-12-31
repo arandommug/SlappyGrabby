@@ -374,6 +374,17 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `NativeGhostGpu` | `HandPreviewGpu.cs` | What's drawn into the game's picture - the ghost hands, the highlights, the smoke - by Aftertouch (AdysonLN's engine, a submodule: ../Aftertouch). |
 | `ShaftCurve` | `HandDps.cs` | Evaluates a smooth Catmull-Rom position and tangent along a chain of shaft joints. |
 
+### Ink
+
+| Class | File | What it is for |
+|---|---|---|
+| `InkDrawing` | `InkDrawing.cs` | What's been drawn on your own body, stroke by stroke. |
+| `InkFrame` | `InkGpu.cs` | One moment of the drawing for the picture: its lines, the bones as they are now (from rest to the world round the anchor) and the camera. |
+| `InkGpu` | `InkGpu.cs` | The drawing's side on the graphics card: its mesh made beside the frame and drawn by a renderer of its own. |
+| `InkMesh` | `InkMesh.cs` | A drawing made into triangles at rest, for the graphics card to pose: a round dot at each point and a strip between two that are joined, each corner carried by its point's bones. |
+| `InkPoint` | `InkDrawing.cs` | One dot of ink as it sits on the body at rest: where, which way the skin faces there, and the bones that carry it (places in the drawing's own list of bones) ... |
+| `InkSheet` | `InkDrawing.cs` | The drawing as it is at one moment, never changed after: the card's side reads it on another thread. |
+
 ### Measured
 
 | Class | File | What it is for |
@@ -1288,6 +1299,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Hugging` | `Hug.cs` | Hugging your target (/slappy hug, the Hug tile): from wherever you stand, both your hands go round them - onto their back from in front or the side, round their waist from behind. |
 | `HungArms` | `HungArms.cs` | A body's arms as they hang, kept so while the legs tip it under them - else they swing with the hips' lean, and swing back the moment something else has the legs. |
 | `IceInGlass` | `IceInGlass.cs` | One glass's ice (or marshmallows), begun as it's first asked for. |
+| `InkMarker` | `InkMarker.cs` | The marker as the rest of the plugin has it (/slappy draw): the drawing, the pen that makes it and its place in the picture, put together. |
+| `InkPen` | `InkPen.cs` | The marker in your mouse (/slappy draw): held on your own body, it leaves a line on the skin. |
+| `InkPicture` | `InkPicture.cs` | Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the picture. |
 | `Jets` | `FluidActors.cs` and others | Simulates and syncs squirt and milk fluid jets and steady drips for you, your pairs, and local actors. |
 | `Jiggles` | `Jiggle.cs` and others | Jiggle under DPS: soft flesh simulated on top of the animation, both bodies. |
 | `JitterWatch` | `JitterWatch.cs` | (Debug logging on) fingers shaking: each posed character's fingers, against their own hand, watched frame to frame as we leave them. |
