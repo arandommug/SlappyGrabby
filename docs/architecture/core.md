@@ -322,7 +322,7 @@ Suites: OwnObjects, PropModels, and Contracts for the files the looks consist of
 
 ## Drawing in the game's picture
 
-Hand previews, smoke, poured drinks, the drunk screen and what is drawn on your skin with `/slappy draw` (`InkPen` takes the strokes, `InkPicture` poses them, `InkGpu` draws them) are drawn into the game's own picture, behind its interface and with its depth. `Overlay` does this from a hook on one Direct3D function, the one that sets render targets.
+Hand previews, smoke, poured drinks, the drunk screen and what is drawn on your skin with `/slappy draw` (`InkPen` takes the strokes, `InkPicture` poses them, `InkGpu` draws them) are drawn into the game's own picture, behind its interface and with its depth. `Overlay` does this from a hook on one Direct3D function, the one that sets render targets. The drawing is kept in small patches, a mesh each, so it stays sharp and only the patch drawn in is made anew. Within reach, `InkArm` has the arm placer bring your hand there, with the lipstick prop in it as the marker.
 
 - Each kind of drawing is an `OverlayLayer`. A feature hands over a finished, unchangeable `IOverlayFrame` with `Overlay.Show` in every frame. One that isn't renewed counts as gone after a fraction of a second, so a feature that stops needs no cleanup to disappear.
 - Of the four ghost layers (`Handle`, `Prop`, `Lean`, `Preview`) only the first fresh one is drawn: there is never more than one ghost.

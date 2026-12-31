@@ -6,7 +6,8 @@ internal static class PropSlots {
     internal const int RpSlotFirst = 100, RpSlots = 64;    // (theirs)
     internal const int RpFlashSlot = 170;                  // (a camera's flash)
     internal const int RpWreckFirst = 200, RpWreckSlots = 24;   // (what's left of one that broke)
+    internal const int RpInkSlot = 171;                    // (the marker you draw with: /slappy draw)
     internal const int RpTestSlot = 1000, RpTestMost = 10000;   // (lots of them, to try with)
 
-    internal static bool RpSlot(nint leashed) => leashed is >= RpSlotFirst and < RpSlotFirst + RpSlots or RpFlashSlot or >= RpWreckFirst and < RpWreckFirst + RpWreckSlots or >= RpTestSlot and < RpTestSlot + RpTestMost + RpMost;
+    internal static bool RpSlot(nint leashed) => leashed is >= RpSlotFirst and < RpSlotFirst + RpSlots or RpFlashSlot or RpInkSlot or >= RpWreckFirst and < RpWreckFirst + RpWreckSlots or >= RpTestSlot and < RpTestSlot + RpTestMost + RpMost;
 }

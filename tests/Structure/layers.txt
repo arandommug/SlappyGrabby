@@ -324,7 +324,9 @@
   InkDrawing
   InkFrame
   InkGpu
+  InkLine
   InkMesh
+  InkPatch
   InkPoint
   InkSheet
   IOverlayFrame
@@ -671,6 +673,7 @@
   IdleWearers
   IEveryGame
   IPlayersStand
+  InkArm
   InkMarker
   InkPen
   InkPicture

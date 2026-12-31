@@ -380,8 +380,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `InkDrawing` | `InkDrawing.cs` | What's been drawn on your own body, stroke by stroke. |
 | `InkFrame` | `InkGpu.cs` | One moment of the drawing for the picture: its lines, the bones as they are now (from rest to the world round the anchor) and the camera. |
-| `InkGpu` | `InkGpu.cs` | The drawing's side on the graphics card: its mesh made beside the frame and drawn by a renderer of its own. |
-| `InkMesh` | `InkMesh.cs` | A drawing made into triangles at rest, for the graphics card to pose: a round dot at each point and a strip between two that are joined, each corner carried by its point's bones. |
+| `InkGpu` | `InkGpu.cs` | The drawing's side on the graphics card: a mesh for each patch, made beside the frame, and drawn by a renderer of its own. |
+| `InkLine` | `InkDrawing.cs` | A dot, and the one a line comes to it from (null: none). |
+| `InkMesh` | `InkMesh.cs` | A patch of a drawing made into triangles at rest, for the graphics card to pose: a round dot at each point and a strip along each line, each corner carried by its point's bones. |
+| `InkPatch` | `InkDrawing.cs` | What's drawn in one small cube of the body at rest, never changed after: more drawn there makes another. |
 | `InkPoint` | `InkDrawing.cs` | One dot of ink as it sits on the body at rest: where, which way the skin faces there, and the bones that carry it (places in the drawing's own list of bones) ... |
 | `InkSheet` | `InkDrawing.cs` | The drawing as it is at one moment, never changed after: the card's side reads it on another thread. |
 
@@ -797,6 +799,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `IdleLids` | `IdleExpressions.cs` | Left and right eyelid bone deltas split out of the blink pose for winking idle expressions. |
 | `IdlePose` | `IdleFacePoses.cs` | Pre-captured facial bone deltas from in-game expressions used to build the idle expression catalog. |
 | `IdleWearers` | `IdleWearers.cs` | Who wears which idle face, and whether it goes on through an emote: yours, a pair's, one given for a shot, only a sign's or a prop's. |
+
+### Ink
+
+| Class | File | What it is for |
+|---|---|---|
+| `InkArm` | `InkArm.cs` | Your arm while you draw on yourself within its reach: the hand is asked to where it'd hold a marker with its tip on the spot, and a lipstick is put in it as that marker. |
+| `InkMarker` | `InkMarker.cs` | The marker as the rest of the plugin has it (/slappy draw): the drawing, the pen that makes it and its place in the picture, put together. |
+| `InkPen` | `InkPen.cs` | The marker in your mouse (/slappy draw): held on your own body, it leaves a line on the skin. |
+| `InkPicture` | `InkPicture.cs` | Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the picture. |
 
 ### Kept
 
@@ -1299,9 +1310,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Hugging` | `Hug.cs` | Hugging your target (/slappy hug, the Hug tile): from wherever you stand, both your hands go round them - onto their back from in front or the side, round their waist from behind. |
 | `HungArms` | `HungArms.cs` | A body's arms as they hang, kept so while the legs tip it under them - else they swing with the hips' lean, and swing back the moment something else has the legs. |
 | `IceInGlass` | `IceInGlass.cs` | One glass's ice (or marshmallows), begun as it's first asked for. |
-| `InkMarker` | `InkMarker.cs` | The marker as the rest of the plugin has it (/slappy draw): the drawing, the pen that makes it and its place in the picture, put together. |
-| `InkPen` | `InkPen.cs` | The marker in your mouse (/slappy draw): held on your own body, it leaves a line on the skin. |
-| `InkPicture` | `InkPicture.cs` | Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the picture. |
 | `Jets` | `FluidActors.cs` and others | Simulates and syncs squirt and milk fluid jets and steady drips for you, your pairs, and local actors. |
 | `Jiggles` | `Jiggle.cs` and others | Jiggle under DPS: soft flesh simulated on top of the animation, both bodies. |
 | `JitterWatch` | `JitterWatch.cs` | (Debug logging on) fingers shaking: each posed character's fingers, against their own hand, watched frame to frame as we leave them. |

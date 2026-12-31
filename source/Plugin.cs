@@ -1152,7 +1152,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         commandKeys = new CommandKeys(keys, hearts, carrying, tailDrag, leashCommands, hugging);
         frameStart = new FrameStart(mainConfig, mouseOwner, leashMouse, perf, perfWindow, keys, phone, hearts, devWindow, tuningWindow, settingsWindow, optionsWindow, introWindow);
 
-        var marker = new InkMarker(skinPicker, skinNow, overlay, Ghosts, () => SelfActor()?.Address ?? 0, () => UiScale);   // (/slappy draw)
+        var marker = new InkMarker(skinPicker, skinNow, overlay, Ghosts, handPoser, handFrame, propModels, propPack, () => SelfActor()?.Address ?? 0, () => UiScale);   // (/slappy draw)
         slashCommands = new SlashCommands(
             new(settingsWindow, optionsWindow, introWindow, dangleWindow, faceWindow, signsWindow, rpWindow, games.Window, quickBarWindow, dpsWindow, gposeWindow, remoteToyWindow),
             new(devKey, devWindow, tuningWindow, perfWindow, faceCaptureWindow, timelineWindow, dpsDevWindow, handDemoWindow, perf, propBench, shots, propModels, floorDebug, bodyView,

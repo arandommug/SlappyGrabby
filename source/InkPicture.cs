@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace GrabbySlappy;
@@ -6,9 +7,13 @@ namespace GrabbySlappy;
 /// <summary>Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the
 /// picture.</summary>
 internal sealed class InkPicture(InkDrawing drawing, SkinNow skinNow, Overlay overlay, GhostPicture ghosts, Func<nint> self) {
-    // (in turn: the last one handed over may still be read by the drawing, and a new array is how it knows of a new pose)
+    // (in turn: the last one handed over may still be read by the drawing)
     private readonly Matrix4x4[][] ring = { new Matrix4x4[InkSheet.BoneSlots], new Matrix4x4[InkSheet.BoneSlots], new Matrix4x4[InkSheet.BoneSlots] };
-    private int turn;
+    private readonly Matrix4x4[] last = new Matrix4x4[InkSheet.BoneSlots];   // (each bone as last found)
+    private readonly int[] slots = new int[InkSheet.BoneSlots];             // (where in your skin's list each of the drawing's is)
+    private string[]? slotsFor;
+    private List<string>? slotsIn;
+    private int generation, turn;
 
     /// <summary>(The bone update.)</summary>
     internal unsafe void Show() {
@@ -26,12 +31,25 @@ internal sealed class InkPicture(InkDrawing drawing, SkinNow skinNow, Overlay ov
         if(pose == null) return;
         var body = BodyFor(who);
         var root = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(rootTurn);
+        Find(sheet, cloud.BoneNames);
         var bones = ring[turn = (turn + 1) % ring.Length];
         for(var b = 0; b < sheet.Bones.Length; b++) {
-            var slot = cloud.BoneNames.IndexOf(sheet.Bones[b]);
-            // (a bone this skin hasn't got - another top, a tail put away: what hangs on it shrinks to the feet)
-            bones[b] = slot >= 0 && skinNow.SkinBoneNow(body, pose, cloud, slot, out var m) ? m * root : default;
+            // (a bone that isn't there for a moment, or with another top on: as it last was, rather than flung off)
+            if(slots[b] >= 0 && skinNow.SkinBoneNow(body, pose, cloud, slots[b], out var m)) last[b] = m;
+            bones[b] = last[b] * root;
         }
         overlay.Show(OverlayLayer.Ink, new InkFrame(sheet, bones, at, eye, now, OverlayView()));
+    }
+
+    // (looked up when the drawing or your skin's another, not every frame)
+    private void Find(InkSheet sheet, List<string> names) {
+        if(generation != sheet.Generation) {
+            Array.Clear(last);
+            generation = sheet.Generation;
+        }
+        if(ReferenceEquals(slotsFor, sheet.Bones) && ReferenceEquals(slotsIn, names)) return;
+        for(var b = 0; b < sheet.Bones.Length; b++) slots[b] = names.IndexOf(sheet.Bones[b]);
+        slotsFor = sheet.Bones;
+        slotsIn = names;
     }
 }
