@@ -9,11 +9,9 @@ namespace GrabbySlappy;
 /// <summary>A patch of a drawing made into triangles at rest, for the graphics card to pose: a round dot at each point and a
 /// strip along each line, each corner carried by its point's bones. The patch gets a short list of bones of its own.</summary>
 internal static unsafe class InkMesh {
-    private const float Half = 0.002f;    // (m: half a line's width)
     private const float Lift = 0.0015f;   // (m: off the skin, so it isn't lost in it)
     private const int Round = 8;          // (a dot's corners)
-    /// <summary>Every patch has this many bones, used or not: the renderer makes its arrays anew for another number, and it
-    /// draws one patch after the other. A patch is too small to reach more.</summary>
+    /// <summary>The most bones a patch's own list holds: it's too small to reach more.</summary>
     internal const int Bones = 128;
 
     /// <summary>Used: for each of the mesh's bones that's used, its place in the drawing's list.</summary>
@@ -29,14 +27,14 @@ internal static unsafe class InkMesh {
             vertices.Add(Corner(point, at, used));
             for(var k = 0; k < Round; k++) {
                 var (sin, cos) = MathF.SinCos(k * MathF.Tau / Round);
-                vertices.Add(Corner(point, at + (across * cos + up * sin) * Half, used));
+                vertices.Add(Corner(point, at + (across * cos + up * sin) * point.Half, used));
                 indices.Add(centre); indices.Add(centre + 1 + k); indices.Add(centre + 1 + (k + 1) % Round);
             }
             if(before is not { } start) continue;
             var from = start.At + start.Normal * Lift;
             var side = Vector3.Cross(at - from, point.Normal + start.Normal);
             if(side.LengthSquared() < 1e-14f) continue;
-            side = Vector3.Normalize(side) * Half;
+            side = Vector3.Normalize(side) * point.Half;
             var first = vertices.Count;
             vertices.Add(Corner(start, from - side, used));
             vertices.Add(Corner(start, from + side, used));

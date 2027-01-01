@@ -8,6 +8,7 @@ Unloaded | ears given back
 Unloaded | measuring
 Unloaded | unsaved options
 Unloaded | holes seen through
+Unloaded | seen past the marker
 Unloaded | slaps waiting
 Unloaded | line up
 Unloaded | face record
@@ -91,6 +92,7 @@ Unloaded | hooks left
 Unloaded | support log
 Unloaded | crash note
 TurnedOff | ears given back
+TurnedOff | seen past the marker
 TurnedOff | drool pick
 TurnedOff | let go
 TurnedOff | consents
@@ -133,6 +135,7 @@ TurnedOff | test copy
 TurnedOff | action watch
 TurnedOff | who was there
 LoggedOut | ears given back
+LoggedOut | seen past the marker
 LoggedOut | permissions window
 LoggedOut | pair voices
 LoggedOut | drool pick

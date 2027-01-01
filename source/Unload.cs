@@ -23,6 +23,7 @@ public sealed partial class Plugin {
         new("measuring", perf.Stop, Unloaded),
         new("unsaved options", () => { optionsWindow.FlushChanges(); remoteToyWindow.FlushChanges(); }, Unloaded),
         new("holes seen through", holeSeeThrough.Off, Unloaded),
+        new("seen past the marker", holeSeeThrough.PastYou.Off, Unloaded, TurnedOff, LoggedOut),
         new("slaps waiting", grabbing.SlapsForget, Unloaded),
         new("line up", lineUps.Over, Unloaded),
         new("face record", faceRecorder.Stop, Unloaded),

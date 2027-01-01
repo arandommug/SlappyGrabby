@@ -504,7 +504,12 @@ internal sealed partial class SkinPicker(Settings config, SkinNow skinNow, HandD
     /// <param name="hit">Where on a surface it was picked (SkinSurfaceGame.cs): default when not on one - the points' pick,
     /// a hand, or a spot beside what's under the cursor.</param>
     internal bool MeshPick(Vector2 mouse, Vector3 camera, IEnumerable<nint> actors, out nint actor, out ZoneKind kind, out int side, out int vertex, out SurfaceHit hit,
-        int? hand = null) {
+        int? hand = null) => MeshPickPast(0, mouse, camera, actors, out actor, out kind, out side, out vertex, out hit, hand);
+
+    /// <summary>...picking straight through those arms of yours (<paramref name="without"/>: a bit each). <paramref name="exact"/>:
+    /// on the surface, only what's right under the cursor, not a point beside it.</summary>
+    internal bool MeshPickPast(int without, Vector2 mouse, Vector3 camera, IEnumerable<nint> actors, out nint actor, out ZoneKind kind, out int side, out int vertex, out SurfaceHit hit,
+        int? hand = null, bool exact = false) {
         actor = 0; kind = default; side = -1; vertex = -1; hit = default;
         if(!ScreenProjection.TryGet(out var projection)) return false;
         var pickHand = hand ?? grabbing.Hand();
@@ -574,7 +579,7 @@ internal sealed partial class SkinPicker(Settings config, SkinNow skinNow, HandD
         var onSurface = wantSurface && pickBodies.Count > 0;
         foreach(var body in pickBodies) if(body.Surface == null) { onSurface = false; break; }
         pickRanOnSurface = onSurface;
-        if(onSurface) return SurfacePickAll(mouse, camera, wide, pickSelf, pickHand, out actor, out kind, out side, out vertex, out hit);
+        if(onSurface) return SurfacePickAll(mouse, camera, wide, pickSelf, pickHand, without, exact, out actor, out kind, out side, out vertex, out hit);
         foreach(var (who, cloud, at, turn, scale, front, state, _) in pickBodies) {
             // (all this one could have is behind the skin found right under the cursor already: not it - skin in front a
             // little way off the cursor doesn't rule out the one under it)

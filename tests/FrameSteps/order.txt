@@ -111,7 +111,7 @@ Bones | snap watch | snapWatch.Check
 Bones | trace: legs | () => jitterWatch.LegTrace("dps")
 Bones | held facing | heldPlayers.HoldHeldFacing
 Bones | trace: facing | () => headWatch.Trace("facing")
-Bones | weapons follow | weaponFollow.Follow
+Bones | weapons follow | () => { weaponFollow.Follow(); marker.Grip(); }
 Bones | head watch | headWatch.End
 Bones | finger watch | jitterWatch.WatchFingers
 Bones | games: nothing in hand | games.HideHeld

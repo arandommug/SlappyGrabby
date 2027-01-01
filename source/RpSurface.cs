@@ -14,6 +14,8 @@ internal sealed record SurfaceWish(Vector2 At, float Radius, Vector3 Near, long 
     public (Vector2 At, float Radius)? Wide { get; init; }
     /// <summary>(ms) One look does for that long. None: one each frame.</summary>
     public int Every { get; init; }
+    /// <summary>Looked whether or not there are hand previews: the marker goes by it.</summary>
+    public bool Always { get; init; }
     long IOverlayFrame.At => Asked;
     IOverlayFrame IOverlayFrame.Seen(Matrix4x4 through, Vector3 eye) => this with { Through = through };
 }

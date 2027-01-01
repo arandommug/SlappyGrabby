@@ -378,14 +378,27 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
-| `InkDrawing` | `InkDrawing.cs` | What's been drawn on your own body, stroke by stroke. |
-| `InkFrame` | `InkGpu.cs` | One moment of the drawing for the picture: its lines, the bones as they are now (from rest to the world round the anchor) and the camera. |
-| `InkGpu` | `InkGpu.cs` | The drawing's side on the graphics card: a mesh for each patch, made beside the frame, and drawn by a renderer of its own. |
+| `InkBook` | `InkBook.cs` | All that's drawn: dots on your skin and paint on the things round you, with the order the strokes came in. |
+| `InkBrush` | `InkBrush.cs` | A round brush drawn along a straight line on a square of paint. |
+| `InkDab` | `InkBrush.cs` | What a stroke paints with. |
+| `InkDrawing` | `InkDrawing.cs` | One drawing, stroke by stroke: what's on your own body, or what's on the things round you. |
+| `InkFade` | `InkFade.cs` | You drawn faded while you draw behind yourself (the game's own fade of the model, only here: nothing sent). |
+| `InkFrame` | `InkGpu.cs` | One moment of the drawings for the picture: on your skin, on things, and the camera. |
+| `InkGpu` | `InkGpu.cs` | The drawings' side on the graphics card: their meshes, drawn by a renderer of their own. |
 | `InkLine` | `InkDrawing.cs` | A dot, and the one a line comes to it from (null: none). |
 | `InkMesh` | `InkMesh.cs` | A patch of a drawing made into triangles at rest, for the graphics card to pose: a round dot at each point and a strip along each line, each corner carried by its point's bones. |
-| `InkPatch` | `InkDrawing.cs` | What's drawn in one small cube of the body at rest, never changed after: more drawn there makes another. |
-| `InkPoint` | `InkDrawing.cs` | One dot of ink as it sits on the body at rest: where, which way the skin faces there, and the bones that carry it (places in the drawing's own list of bones) ... |
+| `InkMeshes` | `InkMeshes.cs` | One drawing's meshes on the graphics card, one for each patch, made beside the frame. |
+| `InkPage` | `InkGpu.cs` | One drawing for the picture: its lines, its bones as they are now (from rest to the world round the anchor). |
+| `InkPaint` | `InkPaint.cs` | The paint on the walls and things round you, stroke by stroke. |
+| `InkPatch` | `InkDrawing.cs` | What's drawn in one colour in one small cube, never changed after: more drawn there makes another. |
+| `InkPlate` | `InkPaint.cs` | A square of paint where it lies in the world, as it is just now. |
+| `InkPoint` | `InkDrawing.cs` | One dot of ink as it sits at rest: where, which way the surface faces there, the bones that carry it (places in the drawing's own list of bones) with how much each does ... |
 | `InkSheet` | `InkDrawing.cs` | The drawing as it is at one moment, never changed after: the card's side reads it on another thread. |
+| `InkStyle` | `InkStyle.cs` | What the marker draws with: its colour, its width, how soft and how see-through, and whether it rubs out. |
+| `InkTile` | `InkTile.cs` | One square of paint (premultiplied red, green, blue, alpha, a byte each): painted here, copied out for the graphics card. |
+| `InkTileImage` | `InkTile.cs` | A square of paint as it was at one moment, never changed after: the card's side reads it on another thread. |
+| `InkWall` | `InkWall.cs` | One flat piece of the world that takes paint: where it lies, and its squares of paint, made where painted. |
+| `InkWallsGpu` | `InkWallsGpu.cs` | The paint on things, on the graphics card's side: a picture for each square of it, sent again when it's changed, and put onto what the scene has there. |
 
 ### Measured
 
@@ -804,10 +817,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
-| `InkArm` | `InkArm.cs` | Your arm while you draw on yourself within its reach: the hand is asked to where it'd hold a marker with its tip on the spot, and a lipstick is put in it as that marker. |
-| `InkMarker` | `InkMarker.cs` | The marker as the rest of the plugin has it (/slappy draw): the drawing, the pen that makes it and its place in the picture, put together. |
-| `InkPen` | `InkPen.cs` | The marker in your mouse (/slappy draw): held on your own body, it leaves a line on the skin. |
-| `InkPicture` | `InkPicture.cs` | Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the picture. |
+| `InkArm` | `InkArm.cs` | Your arm while you draw: the hand is asked to where it'd hold a marker with its tip on the spot, elbow, shoulder and back going as APE's arm guide has them ... |
+| `InkLean` | `InkLean.cs` | How far your back goes forward or back for the marker: the arm guide's lean, or more where a thing needs it, eased. |
+| `InkOutline` | `InkOutline.cs` | The line round what you can reach of a surface: where your reach's ball cuts its plane. |
+| `InkPen` | `InkPen.cs` | The marker in your hand: while it's out, Shift and the left button over your own body or a thing draws on it. |
+| `InkPicture` | `InkPicture.cs` | Puts your drawings in the picture as they are this frame: the one on your body hung on its bones, read as your skin's are, and the paint on things where it lies. |
+| `InkReach` | `InkReach.cs` | How far you can draw: your arm, the marker and a lean, from the top of your back. |
+| `InkScenery` | `InkScenery.cs` | The thing under a place on the screen: where it is as it's seen (a look takes a few frames to come back), else by the game's collision. |
+| `InkSkin` | `InkSkin.cs` | Your own skin under a place on the screen, as a dot of ink at rest. |
+| `InkTip` | `InkPen.cs` | Where the pen is just now: a dot of your skin, or (Skin null) a spot on a thing in the world. |
 
 ### Kept
 
@@ -1802,6 +1820,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HolePresets` | `HolePresets.cs` | Hole presets (Configure Holes, at its top): the three spots saved under a name, loaded again or deleted (asked first). |
 | `HonorificPage` | `HonorificPage.cs` | Draws the Honorific title preview, SFW/NSFW stat toggles, and custom title template inputs in settings. |
 | `IdleFaceWindow` | `IdleFace.cs` | The Face window: your idle face (main window: Character, Face). |
+| `InkMarker` | `InkMarker.cs` | The marker as the rest of the plugin has it (/slappy draw): the drawings, the pen that makes them, its window, your hand and their place in the picture, put together. |
+| `InkWindow` | `InkWindow.cs` | The marker's little window: up while it's out, with its colour, its width, undo and clear. |
 | `Interaction` | `Interaction.cs` | The grab keys and the mouse: what they do now to whoever's near you - or to whoever's near the actor whose hands the mouse has. |
 | `IntroWindow` | `IntroWindow.cs` | The first time the main window opens: a short introduction, page by page - what it is, consent, keybinds, the commands, the Discord. |
 | `Ipc` | `Ipc.cs` and others | IPC: another plugin (a timeline, say) sets who's posed into whom in GPose - as the DPS tab does by hand. |

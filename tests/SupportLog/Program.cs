@@ -190,7 +190,7 @@ internal static class Program {
     private static void Commands() {
         var words = CommandTable.FirstWords().Distinct().ToArray();
         Check("only the command's own first word, even with a name or key after it",
-            words.Length == 82 && words.All(w => Regex.IsMatch(w, "^[a-z]+$") && CommandWords.Known($"  {w.ToUpperInvariant()} {Name} {Key}") == w));
+            words.Length == 83 && words.All(w => Regex.IsMatch(w, "^[a-z]+$") && CommandWords.Known($"  {w.ToUpperInvariant()} {Name} {Key}") == w));
         Check("a prefix, a bare spot and an unknown word stay out",
             new[] { "milk" + Key, "throw" + Name, "devkey\t" + Key, "mouth", "bottom", Name }.All(arg => CommandWords.Known(arg) == "(something else)")
             && CommandWords.Known("  ") == "(the window)");
@@ -216,7 +216,7 @@ internal static class Program {
             if(call == Verb.Dps) { Goes(text, call, text); continue; }
             var required = call is Verb.Key or Verb.StatusName or Verb.Face or Verb.Sign or Verb.Emote or Verb.Toys;
             var prefix = call is Verb.Gape or Verb.Penis or Verb.Squirt or Verb.Milk or Verb.Flood or Verb.PropTest or Verb.Throw;
-            var optional = call is Verb.Caffeine or Verb.Loose or Verb.Perf or Verb.PoseRecord or Verb.Step or Verb.Remote or Verb.Fight or Verb.Leash;
+            var optional = call is Verb.Caffeine or Verb.Ink or Verb.Loose or Verb.Perf or Verb.PoseRecord or Verb.Step or Verb.Remote or Verb.Fight or Verb.Leash;
             if(!required) Goes($"  {text.ToUpperInvariant()}  ", call, gate: gate);
             if(required || optional || prefix) Goes(text + "  Value ", call, prefix ? "  Value" : "Value", gate);
             else if(call is not (Verb.FaceRecord or Verb.FaceCapture or Verb.EmoteRecord or Verb.Status)) Goes(text + " Value", null);

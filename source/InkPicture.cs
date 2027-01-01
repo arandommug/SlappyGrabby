@@ -4,9 +4,9 @@ using System.Numerics;
 
 namespace GrabbySlappy;
 
-/// <summary>Puts your drawing on your body as it is this frame: the bones it hangs on, read as your skin's are, handed to the
-/// picture.</summary>
-internal sealed class InkPicture(InkDrawing drawing, SkinNow skinNow, Overlay overlay, GhostPicture ghosts, Func<nint> self) {
+/// <summary>Puts your drawings in the picture as they are this frame: the one on your body hung on its bones, read as your
+/// skin's are, and the paint on things where it lies.</summary>
+internal sealed class InkPicture(InkBook book, SkinNow skinNow, Overlay overlay, GhostPicture ghosts, Func<nint> self) {
     // (in turn: the last one handed over may still be read by the drawing)
     private readonly Matrix4x4[][] ring = { new Matrix4x4[InkSheet.BoneSlots], new Matrix4x4[InkSheet.BoneSlots], new Matrix4x4[InkSheet.BoneSlots] };
     private readonly Matrix4x4[] last = new Matrix4x4[InkSheet.BoneSlots];   // (each bone as last found)
@@ -14,21 +14,33 @@ internal sealed class InkPicture(InkDrawing drawing, SkinNow skinNow, Overlay ov
     private string[]? slotsFor;
     private List<string>? slotsIn;
     private int generation, turn;
+    private uint place;
 
     /// <summary>(The bone update.)</summary>
-    internal unsafe void Show() {
-        if(!Client.IsLoggedIn) drawing.Clear();   // (the next character starts clean)
-        if(drawing.Sheet() is not { } sheet) {
+    internal void Show() {
+        if(!Client.IsLoggedIn) book.Clear();   // (the next character starts clean)
+        if(Client.TerritoryType != place) {
+            book.ClearThings();
+            place = Client.TerritoryType;
+        }
+        var walls = book.Walls.Plates();
+        var skin = book.Skin.Sheet();
+        var now = Environment.TickCount64;
+        if(walls.Length == 0 && skin == null || !ghosts.GhostHostReady(now, PictureFor.Effect) || !CameraPosition(out var eye)) {
             overlay.Hide(OverlayLayer.Ink);
             return;
         }
-        var now = Environment.TickCount64;
+        InkPage? worn = skin == null ? null : Worn(skin);
+        overlay.Show(OverlayLayer.Ink, new InkFrame(worn, walls, eye, now, OverlayView()));
+    }
+
+    private unsafe InkPage? Worn(InkSheet sheet) {
         var who = self();
-        if(who == 0 || !ghosts.GhostHostReady(now, PictureFor.Effect)) return;
+        if(who == 0) return null;
         RequestSkin(who);
-        if(Skin(who) is not { } cloud || !Root(who, out var at, out var rootTurn, out var scale) || !CameraPosition(out var eye)) return;
+        if(Skin(who) is not { } cloud || !Root(who, out var at, out var rootTurn, out var scale)) return null;
         var pose = Pose(who, out _);
-        if(pose == null) return;
+        if(pose == null) return null;
         var body = BodyFor(who);
         var root = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(rootTurn);
         Find(sheet, cloud.BoneNames);
@@ -38,7 +50,7 @@ internal sealed class InkPicture(InkDrawing drawing, SkinNow skinNow, Overlay ov
             if(slots[b] >= 0 && skinNow.SkinBoneNow(body, pose, cloud, slots[b], out var m)) last[b] = m;
             bones[b] = last[b] * root;
         }
-        overlay.Show(OverlayLayer.Ink, new InkFrame(sheet, bones, at, eye, now, OverlayView()));
+        return new InkPage(sheet, bones, at);
     }
 
     // (looked up when the drawing or your skin's another, not every frame)

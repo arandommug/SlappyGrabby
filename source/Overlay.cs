@@ -67,7 +67,8 @@ internal sealed unsafe class Overlay(OverlayGate picture, Func<bool> on, Func<bo
     /// <summary>(The bone update) this is the camera the next picture has.</summary>
     internal void SeenThrough(Matrix4x4 through, Vector3 eye) => slots.Seen(through, eye, Environment.TickCount64);
     /// <summary>Is there anything to draw, or to look at.</summary>
-    internal bool Wanted => slots.Any(Environment.TickCount64, previews());
+    internal bool Wanted => slots.Any(Environment.TickCount64, Looking);
+    private bool Looking => previews() || Wish is { Always: true };
 
     /// <summary>What's looked at now. Null: nothing.</summary>
     internal SurfaceWish? Wish => (SurfaceWish?)slots[OverlayLayer.Surface];
@@ -76,6 +77,8 @@ internal sealed unsafe class Overlay(OverlayGate picture, Func<bool> on, Func<bo
     internal SurfaceSeen? SeenWide => Volatile.Read(ref surfaceWide);
     /// <summary>Nothing more to look at, and what was seen forgotten.</summary>
     internal void StopLooking() {
+        // (the marker's look is its own to stop: this is asked every frame by whoever has nothing to place)
+        if(Wish is { Always: true }) return;
         slots.Hide(OverlayLayer.Surface);
         Volatile.Write(ref surfaceSeen, null);
         Volatile.Write(ref surfaceWide, null);
@@ -273,7 +276,7 @@ internal sealed unsafe class Overlay(OverlayGate picture, Func<bool> on, Func<bo
                             var room = (RoomSight?)slots.Fresh(OverlayLayer.Room, now);
                             var sky = (SkyFrame?)slots.Fresh(OverlayLayer.Sky, now);
                             var ink = (InkFrame?)slots.Fresh(OverlayLayer.Ink, now);
-                            var wish = previews() ? (SurfaceWish?)slots.Fresh(OverlayLayer.Surface, now) : null;
+                            var wish = Looking ? (SurfaceWish?)slots.Fresh(OverlayLayer.Surface, now) : null;
                             if(frame != null || smoke != null || sky != null || liquid != null || mood != null || wish != null || room != null || ink != null) {
                                 ran = true;   // (timed by itself)
                                 // (the scene's depth is held on to while it's drawn with: the game's thread may be done with it meanwhile. That leaves

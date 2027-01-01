@@ -148,7 +148,7 @@ public sealed partial class Plugin {
                 new("trace: legs", () => jitterWatch.LegTrace("dps")),
                 new("held facing", heldPlayers.HoldHeldFacing),
                 new("trace: facing", () => headWatch.Trace("facing")),
-                new("weapons follow", weaponFollow.Follow),  // (last: the hands, the back, the hips as they've ended up)
+                new("weapons follow", () => { weaponFollow.Follow(); marker.Grip(); }),  // (last: the hands, the back, the hips as they've ended up)
                 new("head watch", headWatch.End),   // (debug logging on: the head shaking while sucking - HeadWatch.cs)
                 new("finger watch", jitterWatch.WatchFingers),
                 new("games: nothing in hand", games.HideHeld),

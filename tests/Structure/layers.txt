@@ -321,14 +321,27 @@
   HandPreviewRequest
   HandPreviewResult
   HiddenHead
+  InkBook
   InkDrawing
+  InkFade
   InkFrame
   InkGpu
   InkLine
   InkMesh
+  InkMeshes
+  InkPage
+  InkStyle
   InkPatch
   InkPoint
   InkSheet
+  InkTileImage
+  InkTile
+  InkDab
+  InkBrush
+  InkWall
+  InkPlate
+  InkPaint
+  InkWallsGpu
   IOverlayFrame
   JetLook
   KeptSkin
@@ -674,9 +687,14 @@
   IEveryGame
   IPlayersStand
   InkArm
-  InkMarker
+  InkLean
+  InkScenery
+  InkSkin
   InkPen
+  InkReach
+  InkOutline
   InkPicture
+  InkTip
   IPropConsent
   Jets
   Jiggles
@@ -1405,6 +1423,8 @@
   WindowScale
   Zoom
   ZoomDrag
+  InkMarker
+  InkWindow
   ZoomWindow
 5 Edges, not yet:
 6 Plugin:

@@ -1,155 +1,151 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using Ape;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Keys;
 
 namespace GrabbySlappy;
 
-/// <summary>The marker in your mouse (/slappy draw): held on your own body, it leaves a line on the skin.</summary>
-internal sealed class InkPen(InkDrawing drawing, SkinPicker picker, Func<nint> self, Func<float> uiScale) {
-    private const float StepPixels = 6f;       // (the skin's asked this often along the mouse's way, so a line follows the curve)
-    private const int StepsMost = 8;           // (a frame: each asking is a pick on the whole skin)
+/// <summary>Where the pen is just now: a dot of your skin, or (Skin null) a spot on a thing in the world.</summary>
+internal readonly record struct InkTip(InkPoint? Skin, Vector3 At, Vector3 Normal);
+
+/// <summary>The marker in your hand: while it's out, Shift and the left button over your own body or a thing draws on it.</summary>
+internal sealed class InkPen(InkBook book, InkStyle style, InkSkin skin, InkScenery scenery, InkOutline outline, Func<float> uiScale, Func<string, PerfScope> time) {
+    private const float StepPixels = 6f;       // (asked this often along the mouse's way, so a line follows the curve)
+    private const int StepsMost = 8;           // (a frame, on things; on your skin one: each asking there is a pick on your body, the dear part)
+    private const long HoverEvery = 60;        // (ms: the mouse moving with no stroke, how often what's under it is asked)
     private const long AskAgain = 100;         // (ms: the mouse still, how long what was under it holds)
-    private const float PointApart = 0.002f;   // (m)
-    private const float JoinMost = 0.03f;      // (m: further apart than this is another limb, not the same line)
+    private const float SkinJoin = 0.05f, ThingJoin = 0.2f;   // (m: further apart than this, no line: it'd cut across)
 
-    private readonly nint[] only = new nint[1];
-    private readonly Dictionary<int, float> carried = new();   // (a spot's bones, and how much each carries it)
-    private readonly List<KeyValuePair<int, float>> most = new();
-    private bool on, stroking, mouseWas;
-    private InkPoint? tip;
-    private long tipFresh;
-    private static readonly string[] ArmBoneStarts = { "j_ude", "j_te_", "n_hij", "n_hte", "j_oya", "j_hito", "j_naka", "j_kusu", "j_ko_" };
+    private bool on, stroking, onSkin, mouseWas, there;
+    private bool overSkin;   // (the mouse was last on your own skin: no reach to show there)
+    private bool behind;   // (a stroke's begun on a thing: till Shift's let go, you're passed through)
+    private InkTip? tip;
+    private long tipFresh, askedWhen;
     private Vector2 mouseLast, askedAt;
-    private long askedWhen;
-    private bool there;      // (your own skin was under the mouse, when last asked)
-    private Vector3? last;   // (where the line in hand has got to)
-
-    /// <summary>What's typed after /slappy draw.</summary>
-    internal void Command(string rest) {
-        switch(rest.Trim().ToLowerInvariant()) {
-            case "clear": drawing.Clear(); break;
-            case "undo": drawing.Undo(); break;
-            default:
-                on = !on;
-                Chat.Print(on ? "[Slappy & Grabby] Marker out: hold the left button on your own body. /slappy draw puts it away (or Esc), /slappy draw undo, /slappy draw clear."
-                    : "[Slappy & Grabby] Marker put away.");
-                break;
-        }
-    }
+    private Vector3? last;   // (the stroke's last dot)
 
     internal bool Out => on;
-    /// <summary>Where the pen's on your skin just now. Null: not drawing.</summary>
-    internal InkPoint? Tip => Environment.TickCount64 - tipFresh < 250 ? tip : null;
+    /// <summary>You're to be seen through: what's drawn on is behind you.</summary>
+    internal bool Fades { get; private set; }
+    /// <summary>Null: not drawing.</summary>
+    internal InkTip? Tip => Environment.TickCount64 - tipFresh < 250 ? tip : null;
     /// <summary>The hand that draws (0 left, 1 right): your right, unless the stroke began on that arm.</summary>
     internal int Side { get; private set; } = 1;
+
+    internal void PutAway() => on = false;
+    internal void TakeOut() => on = true;
 
     /// <summary>A frame of it. True: the mouse is the marker's (no grab starts under it).</summary>
     internal bool Update() {
         if(on && KeyDown(VirtualKey.ESCAPE)) on = false;
-        if(!on) { stroking = false; return false; }
+        if(!on) {
+            stroking = behind = Fades = false;
+            scenery.Stop();
+            return false;
+        }
         var down = ImGui.IsMouseDown(ImGuiMouseButton.Left);
         var pressed = down && !mouseWas;
         mouseWas = down;
         if(!down) (stroking, tipFresh) = (false, 0);
         if(!stroking && ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow)) return true;   // (over a window: its own)
+        // (the mouse can only be taken whole, camera and all: it's taken only while Shift says you mean to draw)
+        var meant = stroking || KeyDown(VirtualKey.SHIFT);
+        if(!meant) behind = false;
+        if(!meant) (there, askedWhen) = (false, 0);
         var mouse = ImGui.GetMousePos();
         var now = Environment.TickCount64;
-        // (the pick's the dear part: not asked anew every frame of a mouse that's lying still)
-        if(pressed || Vector2.DistanceSquared(mouse, askedAt) > 1f || now - askedWhen >= AskAgain) {
-            askedAt = mouse;
-            askedWhen = now;
-            there = TryHit(mouse, out _);
-            if(stroking && !pressed) Stroke(mouseLast, mouse);
-            mouseLast = mouse;
-        }
-        ImGui.GetForegroundDrawList().AddCircle(mouse, 5 * uiScale(), there ? 0xFF5A0DF2 : 0xB0FFFFFF, 16, 2f);
-        // (the game doesn't get the click that's on your skin: elsewhere the camera turns as ever)
-        if(there || stroking) ImGui.SetNextFrameWantCaptureMouse(true);
-        if(pressed && there) {
-            stroking = true;
-            drawing.Begin();
-            last = null;
-            tip = null;
-            Stroke(mouse, mouse);
-        }
+        if(meant && pressed) Press(mouse);
+        else if(stroking) Stroke(mouse);
+        else if(meant) Hover(mouse, now);
+        // (also after the button's up: a look comes back a few frames after it's asked, the stroke's end with it)
+        using(time("ink: spots"))
+            while(!onSkin && scenery.Next(out var at, out var normal)) OnThing(at, normal);
         if(stroking) tipFresh = now;
+        Fades = stroking ? !onSkin : meant && (behind || style.PastYou);
+        if((meant || scenery.Waiting) && !(stroking && onSkin)) scenery.Look(mouse);
+        var colour = there || stroking ? 0xFF000000 | style.Packed : 0xB0FFFFFF;
+        var onYou = stroking ? onSkin : overSkin || scenery.OnYou && !(behind || style.PastYou);
+        if(meant && !onYou && scenery.Surface is { } surface) outline.Draw(surface.At, surface.Normal, 0x90FFFFFF, 1.5f * uiScale());
+        if(meant) ImGui.GetForegroundDrawList().AddCircle(mouse, 5 * uiScale(), colour, 16, 2f);
+        var why = onYou && style.Erasing ? "the eraser doesn't work on skin yet"
+            : (onYou ? book.Skin.Full : book.Walls.Full && !style.Erasing) ? "the drawing's full: Undo or Clear" : !there && !stroking ? Why() : null;
+        if(meant && why != null) ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(10, -8) * uiScale(), colour, why);
+        // (the game doesn't get the click that's on something to draw on: elsewhere the camera turns as ever)
+        if(there || stroking) ImGui.SetNextFrameWantCaptureMouse(true);
         return true;
     }
 
-    private void Stroke(Vector2 from, Vector2 to) {
-        var steps = Math.Clamp((int)MathF.Ceiling(Vector2.Distance(from, to) / StepPixels), 1, StepsMost);
-        for(var i = 1; i <= steps; i++) {
-            if(!TryHit(Vector2.Lerp(from, to, i / (float)steps), out var hit) || !TryPoint(hit, out var point)) {
-                last = null;
-                continue;
-            }
-            var arm = ArmOf(drawing.Bone(point.Bones[0]));
-            // (the hand's chosen as the stroke begins: after that its own arm, come in under the mouse, isn't drawn on)
-            if(tip == null) Side = arm == 1 ? 0 : 1;
-            else if(arm == Side) {
-                last = null;
-                continue;
-            }
-            tip = point;
-            var apart = last is { } had ? Vector3.Distance(had, point.At) : float.MaxValue;
-            if(last != null && apart < PointApart) continue;
-            drawing.Add(point, apart <= JoinMost);
-            last = point.At;
+    // (over yourself, not passing through: it's your skin that was wanted, and how far what's behind is says nothing)
+    private string? Why() =>
+        scenery.OnYou && !(behind || style.PastYou) ? "no bare skin found here" : scenery.Refused;
+
+    // (the pick's the dear part: not asked anew every frame of a mouse that's lying still)
+    private void Hover(Vector2 mouse, long now) {
+        if(now - askedWhen < (Vector2.DistanceSquared(mouse, askedAt) <= 1f ? AskAgain : HoverEvery)) return;
+        (askedAt, askedWhen) = (mouse, now);
+        using(time("ink: skin pick")) overSkin = !(behind || style.PastYou) && skin.Pick(mouse, 0, out _);
+        there = overSkin || scenery.Under(mouse, out _, out _) == true;
+    }
+
+    private void Press(Vector2 mouse) {
+        InkPoint point = default;
+        onSkin = !(behind || style.PastYou) && skin.Pick(mouse, 0, out point);
+        if(!onSkin && scenery.Under(mouse, out _, out _) == false) return;
+        (stroking, there, last, tip, mouseLast) = (true, true, null, null, mouse);
+        book.Begin();
+        if(onSkin) {
+            Side = skin.ArmOf(point) == 1 ? 0 : 1;
+            OnSkin(point);
+        } else {
+            (Side, behind) = (1, true);
+            scenery.Begin();
+            scenery.Queue(mouse);
         }
     }
 
-    /// <summary>Which arm a bone is of: 0 left, 1 right, -1 neither.</summary>
-    private static int ArmOf(string bone) {
-        foreach(var start in ArmBoneStarts)
-            if(bone.StartsWith(start, StringComparison.Ordinal)) return bone.EndsWith("_l", StringComparison.Ordinal) ? 0 : bone.EndsWith("_r", StringComparison.Ordinal) ? 1 : -1;
-        return -1;
-    }
-
-    /// <summary>Your own skin under a place on the screen.</summary>
-    private bool TryHit(Vector2 spot, out SurfaceHit hit) {
-        hit = default;
-        only[0] = self();
-        return only[0] != 0 && !drawing.Full && CameraPosition(out var camera) &&
-               picker.MeshPick(spot, camera, only, out var actor, out _, out _, out _, out hit) && actor == only[0] && hit.Mesh != null;
-    }
-
-    /// <summary>That spot of skin as it sits at rest, carried by the eight bones that carry it most, made whole again.</summary>
-    private bool TryPoint(SurfaceHit hit, out InkPoint point) {
-        point = default;
-        if(hit.Mesh is not { } mesh || Skin(only[0]) is not { } cloud) return false;
-        var at = Vector3.Zero;
-        var normal = Vector3.Zero;
-        carried.Clear();
-        for(var k = 0; k < 3; k++) {
-            var vertex = mesh.Tri[hit.Tri * 3 + k];
-            var share = k == 0 ? hit.Bary.X : k == 1 ? hit.Bary.Y : hit.Bary.Z;
-            at += mesh.Rest[vertex] * share;
-            normal += mesh.Normal[vertex] * share;
-            for(var w = 0; w < SurfaceMesh.Slots; w++) {
-                var weight = mesh.Weights[vertex * SurfaceMesh.Slots + w];
-                var bone = mesh.Bones[vertex * SurfaceMesh.Slots + w];
-                if(weight != 0 && bone < cloud.BoneNames.Count) carried[bone] = carried.GetValueOrDefault(bone) + weight * share;
+    // (a stroke stays on what it began on: skin, or things)
+    private void Stroke(Vector2 mouse) {
+        var moved = Vector2.Distance(mouseLast, mouse);
+        var now = Environment.TickCount64;
+        if(moved > 1f || now - askedWhen >= AskAgain) {
+            var steps = onSkin ? 1 : Math.Clamp((int)MathF.Ceiling(moved / StepPixels), 1, StepsMost);
+            for(var i = 1; i <= steps; i++) {
+                var spot = Vector2.Lerp(mouseLast, mouse, i / (float)steps);
+                if(!onSkin) scenery.Queue(spot);
+                // (the drawing arm is picked straight through: it'd be in the way of its own line)
+                else {
+                    using var picking = time("ink: skin pick");
+                    if(skin.Pick(spot, 1 << Side, out var point)) OnSkin(point);
+                    else last = null;
+                }
             }
+            (mouseLast, askedWhen) = (mouse, now);
         }
-        normal *= hit.Side;
-        if(!(normal.LengthSquared() > 1e-10f) || carried.Count == 0) return false;
-        most.Clear();
-        foreach(var one in carried) most.Add(one);
-        most.Sort(static (a, b) => b.Value.CompareTo(a.Value));
-        var count = Math.Min(most.Count, SurfaceMesh.Slots);
-        var bones = new int[count];
-        var weights = new float[count];
-        var total = 0f;
-        for(var i = 0; i < count; i++) total += most[i].Value;
-        for(var i = 0; i < count; i++) {
-            bones[i] = drawing.BoneSlot(cloud.BoneNames[most[i].Key]);
-            if(bones[i] < 0) return false;
-            weights[i] = most[i].Value / total;
+    }
+
+    // (a full drawing takes no more, and the eraser nothing off skin: your arm isn't to make out they do)
+    private void OnSkin(in InkPoint point) {
+        if(book.Skin.Full || style.Erasing) {
+            tip = null;
+            return;
         }
-        point = new(at, Vector3.Normalize(normal), bones, weights);
+        tip = new(point, default, default);
+        if(Far(point.At, SkinJoin, out var join)) book.Add(point, join);
+    }
+
+    private void OnThing(Vector3 at, Vector3 normal) {
+        tip = book.Walls.Full && !style.Erasing ? null : new(null, at, normal);
+        if(!Far(at, ThingJoin, out var join)) return;
+        using var painting = time("ink: paint");
+        book.Paint(at, normal, style, join);
+    }
+
+    /// <summary>Far enough from the last dot for another. join: near enough for a line between.</summary>
+    private bool Far(Vector3 at, float joinMost, out bool join) {
+        var apart = last is { } had ? Vector3.Distance(had, at) : float.MaxValue;
+        join = apart <= joinMost;
+        if(last != null && apart < MathF.Max(0.002f, style.Half * 0.6f)) return false;
+        last = at;
         return true;
     }
 }

@@ -322,6 +322,9 @@ internal sealed class DpsConfigWindow : Window {
 // Configure Holes' see-through: the character whose spots are being set (you - in GPose, the actor picked) drawn faded,
 // only here (the game's own fade of the model: nothing sent) and only while the window's open
 internal sealed class HoleSeeThrough(ActorSettings actorSettings) {
+    /// <summary>The same fade, of you, while the marker draws behind you.</summary>
+    internal InkFade PastYou { get; } = new();
+
     private float holeSeeThrough = 0.7f;   // (how solid: 1 not faded at all - 30% see-through to start with)
     private nint holeSeeThroughOn;        // (who's faded now - 0: no one)
 

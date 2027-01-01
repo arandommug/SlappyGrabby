@@ -242,7 +242,7 @@ internal sealed partial class SkinPicker {
     /// picked and the camera sees its outside (a closed piece's inside is seen only through an opening: the neck, a hem);
     /// if not, or there's no hit (beside the body): SurfacePickBeside.
     /// </summary>
-    private bool SurfacePickAll(Vector2 mouse, Vector3 camera, float wide, nint pickSelf, int pickHand, out nint actor, out ZoneKind kind, out int side, out int vertex,
+    private bool SurfacePickAll(Vector2 mouse, Vector3 camera, float wide, nint pickSelf, int pickHand, int without, bool exact, out nint actor, out ZoneKind kind, out int side, out int vertex,
         out SurfaceHit hit) {
         actor = 0; kind = default; side = -1; vertex = -1; hit = default;
         pickCoverPatches = pickCoverVertices = pickCoverTriangles = 0;
@@ -260,7 +260,7 @@ internal sealed partial class SkinPicker {
             pickBodiesSeen++;
             var pick = cloud.Built?.Pick;
             if(pick == null || pick.Mesh != surface) continue;
-            var gone = who == pickSelf ? HiddenArms(who, pickHand) : 0;
+            var gone = who == pickSelf ? HiddenArms(who, pickHand) | without : 0;
             pick.Begin(who, cloud, state, BodyFor(who), at, turn, scale, pickNoHair || who == pickNoLoose || HairRefused(who), LalaGuard(who),
                 (gone & 1) != 0, (gone & 2) != 0);
             pickSurfaces.Add(pick);
@@ -311,7 +311,7 @@ internal sealed partial class SkinPicker {
             hit = new SurfaceHit(best.Mesh, bestTri, bestBary, hitSide);
             return true;
         }
-        return SurfacePickBeside(mouse, camera, wide, pickSelf, out actor, out kind, out side, out vertex);
+        return !exact && SurfacePickBeside(mouse, camera, wide, pickSelf, out actor, out kind, out side, out vertex);
     }
 
     /// <summary>
