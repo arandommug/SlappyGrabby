@@ -24,10 +24,10 @@ internal static unsafe class InkMesh {
             var at = point.At + point.Normal * Lift;
             var across = Vector3.Normalize(Vector3.Cross(point.Normal, MathF.Abs(point.Normal.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX));
             var up = Vector3.Cross(point.Normal, across);
-            vertices.Add(Corner(point, at, used));
+            vertices.Add(Corner(point, at, used, point.Opacity));
             for(var k = 0; k < Round; k++) {
                 var (sin, cos) = MathF.SinCos(k * MathF.Tau / Round);
-                vertices.Add(Corner(point, at + (across * cos + up * sin) * point.Half, used));
+                vertices.Add(Corner(point, at + (across * cos + up * sin) * point.Half, used, point.Soft ? 0 : point.Opacity));
                 indices.Add(centre); indices.Add(centre + 1 + k); indices.Add(centre + 1 + (k + 1) % Round);
             }
             if(before is not { } start) continue;
@@ -36,18 +36,18 @@ internal static unsafe class InkMesh {
             if(side.LengthSquared() < 1e-14f) continue;
             side = Vector3.Normalize(side) * point.Half;
             var first = vertices.Count;
-            vertices.Add(Corner(start, from - side, used));
-            vertices.Add(Corner(start, from + side, used));
-            vertices.Add(Corner(point, at + side, used));
-            vertices.Add(Corner(point, at - side, used));
+            vertices.Add(Corner(start, from - side, used, start.Opacity));
+            vertices.Add(Corner(start, from + side, used, start.Opacity));
+            vertices.Add(Corner(point, at + side, used, point.Opacity));
+            vertices.Add(Corner(point, at - side, used, point.Opacity));
             indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
             indices.Add(first); indices.Add(first + 2); indices.Add(first + 3);
         }
         return (vertices.ToArray(), indices.ToArray(), used.ToArray());
     }
 
-    private static CardVertex Corner(in InkPoint point, Vector3 at, List<int> used) {
-        var made = new CardVertex { RestA = at, Opacity = 1f };
+    private static CardVertex Corner(in InkPoint point, Vector3 at, List<int> used, float opacity) {
+        var made = new CardVertex { RestA = at, Opacity = opacity };
         for(var k = 0; k < point.Bones.Length && k < CardVertex.MaxWeights; k++) {
             var own = used.IndexOf(point.Bones[k]);
             if(own < 0) {

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Bindings.ImGui;
@@ -17,7 +16,6 @@ namespace GrabbySlappy;
 /// <param name="shot">Where the shot is on the screen.</param>
 internal sealed class PhoneSnap(Func<bool> mayTake, Func<(Vector2 Min, Vector2 Max)> shot, PhoneCaption caption, Sounds sounds) {
     private const int Wait = 5;                        // (frames for the game's UI to be gone)
-    private static readonly Guid Png = new("1b7cfaf4-713f-473c-bbcd-6137425faeaf");
     private int frames = -1;                           // (-1: no picture being taken)
     private bool hidUi, toldWhere;
     private Task<IDalamudTextureWrap>? taking;
@@ -27,7 +25,6 @@ internal sealed class PhoneSnap(Func<bool> mayTake, Func<(Vector2 Min, Vector2 M
     private volatile bool asked;
     private IDalamudTextureWrap? white;                // (one white pixel: the text's bar is drawn with it)
 
-    private static string PhotosFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SlappyGrabby");
     internal bool Taking => frames >= 0;
     /// <summary>One in the next frame drawn (from any thread).</summary>
     internal void Ask() => asked = true;
@@ -126,9 +123,9 @@ internal sealed class PhoneSnap(Func<bool> mayTake, Func<(Vector2 Min, Vector2 M
     }
 
     private void Save(IDalamudTextureWrap photo) {
-        var folder = PhotosFolder;
-        var name = DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss-fff", System.Globalization.CultureInfo.InvariantCulture) + ".png";
-        var png = Readback.GetSupportedImageEncoderInfos().FirstOrDefault(i => i.Extensions.Contains(".png", StringComparer.OrdinalIgnoreCase))?.ContainerGuid ?? Png;
+        var folder = PictureFiles.Folder;
+        var name = PictureFiles.NewName();
+        var png = PictureFiles.PngEncoder;
         Background.Surely("photo saved", async () => {
             // (saved first: both are read off the card as a frame's drawn, and none is while it's unloading. The file's is with the next one, the copy's
             // not before the file's written. Unloaded before that frame: Dalamud, which has the picture, writes the file once we're gone, so it isn't
@@ -160,12 +157,7 @@ internal sealed class PhoneSnap(Func<bool> mayTake, Func<(Vector2 Min, Vector2 M
         flash -= Math.Clamp(ImGui.GetIO().DeltaTime, 0, .1f) / .3f;
     }
 
-    internal static void OpenFolder() {
-        try {
-            Directory.CreateDirectory(PhotosFolder);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = PhotosFolder, UseShellExecute = true });
-        } catch(Exception ex) { Log.Error(ex, "[phone] the photos' folder"); }
-    }
+    internal static void OpenFolder() => PictureFiles.Open(PictureFiles.Folder);
 
     internal void Off() {
         GameUiBack();

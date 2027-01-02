@@ -47,7 +47,7 @@ internal sealed class MainTiles {
     internal MainTiles(Settings config, HoldHandsKey holdHandsKey, Carrying carrying, TailDrag tailDrag,
         KissControls kissControls, Hugging hugging, Leashes leashes, LeashCommands leashCommands, Fight fight,
         Phone phone, PhoneSnap phoneSnap, Window dangleWindow, Window idleFaceWindow, SignSelection signSelection,
-        Window signsWindow, Props props, Window rpWindow, CharacterStatus characterStatus, GameHub games) {
+        Window signsWindow, Props props, Window rpWindow, CharacterStatus characterStatus, GameHub games, Window markerWindow) {
         tiles = [
             new(Group.Together, "hold", FontAwesomeIcon.HandHoldingHeart, "Hands", Verb.Hold, KeyList.HoldHands,
                 holdHandsKey.AnyHandHeld, holdHandsKey.Command,
@@ -96,6 +96,9 @@ internal sealed class MainTiles {
             new(Group.Fun, "balloon", BalloonIcon, "Balloon", Verb.Balloon, null,
                 () => leashes.HasBalloons, leashCommands.BalloonButton,
                 "Float your target (NPC or pair) above your hand on a string like a balloon. With no target, opens the Balloons window. (/slappy balloon)", OnTarget: true),
+            new(Group.Fun, "marker", FontAwesomeIcon.PaintBrush, "Marker", Verb.Ink, null,
+                () => markerWindow.IsOpen, markerWindow.Toggle,
+                "Draw and stamp on yourself, walls and things. (/slappy draw)"),
 
             new(Group.Character, "face", FontAwesomeIcon.Smile, "Face", Verb.Faces, null,
                 () => config.IdleFace != 0, idleFaceWindow.Toggle,
@@ -957,7 +960,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
 /// <summary>Builds the list of currently active hands, kisses, hugs, carries, leashes, props, toys, and animations.</summary>
 internal sealed class RightNow(Settings config, Holds holds, HandGrabs handGrabs, KissControls kissControls, Hugging hugging,
     Carrying carrying, Leashes leashes, Fight fight, AnimationSync animationSync, PropDoings propDoings, Toybox toybox,
-    ToyRemote toyRemote, GrabTits grabTits, Scene scene, Pairs pairs, Phone phone) {
+    ToyRemote toyRemote, GrabTits grabTits, Scene scene, Pairs pairs, Phone phone, Window markerWindow) {
     internal readonly record struct Row(FontAwesomeIcon Icon, string What, string Rest, string? EndId = null,
         string EndTip = "Stop", float? Deep = null, (int Current, Action<int> Switch)? Pick = null);
     internal readonly record struct Summary(bool Active, bool Changed, string? Message, string? Idle);
@@ -975,6 +978,10 @@ internal sealed class RightNow(Settings config, Holds holds, HandGrabs handGrabs
         }
         if(phone.IsOut) {
             if(show(new(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", "phonenow"))) phone.PutAway();
+            active = true;
+        }
+        if(markerWindow.IsOpen) {
+            if(show(new(FontAwesomeIcon.PaintBrush, "Marker", "in your hand", "markernow"))) markerWindow.IsOpen = false;
             active = true;
         }
         // (a pending invitation or a note can show without an animation running)

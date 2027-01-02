@@ -16,8 +16,9 @@ internal sealed class InkPicture(InkBook book, SkinNow skinNow, Overlay overlay,
     private int generation, turn;
     private uint place;
 
-    /// <summary>(The bone update.)</summary>
-    internal void Show() {
+    /// <summary>(The bone update, after all that poses you.)</summary>
+    /// <param name="inHand">The marker's out: your body is wanted as it's drawn from before the first dot.</param>
+    internal void Show(bool inHand) {
         if(!Client.IsLoggedIn) book.Clear();   // (the next character starts clean)
         if(Client.TerritoryType != place) {
             book.ClearThings();
@@ -25,6 +26,7 @@ internal sealed class InkPicture(InkBook book, SkinNow skinNow, Overlay overlay,
         }
         var walls = book.Walls.Plates();
         var skin = book.Skin.Sheet();
+        if(inHand || skin != null) Measure();
         var now = Environment.TickCount64;
         if(walls.Length == 0 && skin == null || !ghosts.GhostHostReady(now, PictureFor.Effect) || !CameraPosition(out var eye)) {
             overlay.Hide(OverlayLayer.Ink);
@@ -32,6 +34,15 @@ internal sealed class InkPicture(InkBook book, SkinNow skinNow, Overlay overlay,
         }
         InkPage? worn = skin == null ? null : Worn(skin);
         overlay.Show(OverlayLayer.Ink, new InkFrame(worn, walls, eye, now, OverlayView()));
+    }
+
+    // (what Customize+ and others make of your body after it's posed is measured by itself only out of GPose and for whoever has a
+    // hand on them: unasked, the paint, and the pick that lays it, would lie under whatever they grow on you)
+    private void Measure() {
+        var who = self();
+        if(who == 0 || Follows(who)) return;
+        RecordPre(who);
+        Follow(who);
     }
 
     private unsafe InkPage? Worn(InkSheet sheet) {

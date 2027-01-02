@@ -249,6 +249,7 @@ internal sealed unsafe class Overlay(OverlayGate picture, Func<bool> on, Func<bo
     }
 
     private void AtTargets(ID3D11DeviceContext* context, uint count, ID3D11RenderTargetView** targets, ID3D11DepthStencilView* depth) {
+        AtLight(context, count, targets, depth);
         // (perf timings: how often this is called, and one call in 16 timed - every one timed would cost more than it does)
         var timed = 0L;
         if(measured() && (Interlocked.Increment(ref graphics.Calls) & 15) == 0) timed = Stopwatch.GetTimestamp();
@@ -292,6 +293,27 @@ internal sealed unsafe class Overlay(OverlayGate picture, Func<bool> on, Func<bo
         if(timed != 0 && !ran) {
             Interlocked.Add(ref graphics.SampledTicks, Stopwatch.GetTimestamp() - timed);
             Interlocked.Increment(ref graphics.Sampled);
+        }
+    }
+
+    // (either side of the scene's lighting and after its colouring: paint on things goes into the surfaces' colours and light, paint on you onto the coloured scene)
+    private void AtLight(ID3D11DeviceContext* context, uint count, ID3D11RenderTargetView** targets, ID3D11DepthStencilView* depth) {
+        if((nint)context != at.Context || !passes.WantsLight(count) || slots[OverlayLayer.Ink] == null || !on()) return;
+        lock(gate) {
+            var now = Environment.TickCount64;
+            var scene = RenderTargetManager.Instance();
+            if(disposed || resizing || recording || now < Volatile.Read(ref retryAt) || renderer.Now is not { } gpu ||
+               scene == null || scene->DepthStencil == null || scene->DepthStencil->D3D11Texture2D == null) return;
+            var solid = (ID3D11Texture2D*)scene->DepthStencil->D3D11Texture2D;
+            var moment = passes.AtLight(count, targets, depth, solid, out var light);   // (at Composed: the coloured scene)
+            if(moment == LightMoment.None || slots.Fresh(OverlayLayer.Ink, now) is not InkFrame ink) return;
+            var used = new Vector2(scene->Resolution_Width, scene->Resolution_Height);
+            recording = true;
+            try {
+                if(moment == LightMoment.Unlit) gpu.PaintInk(context, solid, used, ink);
+                else if(moment == LightMoment.Lit) gpu.GlowInk(context, light, solid, used, ink);
+                else gpu.CoverInk(context, light, solid, used, ink);
+            } finally { recording = false; }
         }
     }
 

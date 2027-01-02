@@ -149,6 +149,7 @@
   PhonePose
   PlainLine
   PlainMath
+  PictureFiles
   PluginInfo
   PluginStarts
   PokerPots
@@ -323,7 +324,7 @@
   HiddenHead
   InkBook
   InkDrawing
-  InkFade
+  ModelFade
   InkFrame
   InkGpu
   InkLine
@@ -337,6 +338,12 @@
   InkTileImage
   InkTile
   InkDab
+  InkSpot
+  InkTool
+  InkImage
+  InkStampArt
+  InkShapes
+  InkFlatten
   InkBrush
   InkWall
   InkPlate
@@ -690,6 +697,16 @@
   InkLean
   InkScenery
   InkSkin
+  InkSkinPrint
+  InkMist
+  InkAdjust
+  InkSpeck
+  InkStamp
+  InkStampShelf
+  InkStamper
+  InkNib
+  InkTrace
+  InkPreview
   InkPen
   InkReach
   InkOutline
@@ -828,6 +845,7 @@
   PhoneLight
   PhoneModel
   PhoneMouse
+  PointerPin
   PhonePoser
   PhoneSaid
   PhoneShape
@@ -1425,6 +1443,7 @@
   ZoomDrag
   InkMarker
   InkWindow
+  InkStampPanel
   ZoomWindow
 5 Edges, not yet:
 6 Plugin:

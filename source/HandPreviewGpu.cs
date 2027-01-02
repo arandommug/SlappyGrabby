@@ -158,6 +158,18 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
         cards.Remove(oldest);
     }
 
+    /// <summary>Your drawings into the surfaces' own colours, before the game lights the scene (InkGpu.cs).</summary>
+    public void PaintInk(ID3D11DeviceContext* immediate, ID3D11Texture2D* sceneDepth, Vector2 used, InkFrame frame) =>
+        (ink ??= new InkGpu((nint)device)).Paint(immediate, sceneDepth, used, frame);
+
+    /// <summary>What's on your skin, over the scene the game has coloured.</summary>
+    public void CoverInk(ID3D11DeviceContext* immediate, ID3D11Texture2D* picture, ID3D11Texture2D* sceneDepth, Vector2 used, InkFrame frame) =>
+        ink?.Cover(immediate, picture, sceneDepth, used, frame);
+
+    /// <summary>What glows of them, once it's lit.</summary>
+    public void GlowInk(ID3D11DeviceContext* immediate, ID3D11Texture2D* light, ID3D11Texture2D* sceneDepth, Vector2 used, InkFrame frame) =>
+        ink?.Shine(immediate, light, sceneDepth, used, frame);
+
     /// <summary>What's drawn on your skin (InkGpu.cs).</summary>
     public bool DrawInk(ID3D11DeviceContext* immediate, ID3D11Texture2D* backbuffer, ID3D11Texture2D* sceneDepth, Vector2 sceneSize, InkFrame frame) =>
         (ink ??= new InkGpu((nint)device)).Draw(immediate, backbuffer, sceneDepth, sceneSize, frame);

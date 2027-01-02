@@ -910,13 +910,14 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (yours always, even while an actor's settings are being drawn)
         Action<float> setSpeed = speed => { mainConfig.DpsSpeed = Math.Clamp(speed, 0f, 4f); Save(); };
         var dpsButtons = new Lazy<DpsButtons>(() => new(mainConfig, dps, dpsCommands!, grabTits!, handDpsEdit!, setSpeed));
+        var marker = new InkMarker(skinPicker, skinNow, overlay, Ghosts, handPoser, handFrame, placedHands, propModels, propPack, windows, letGo, mouseOwner, () => SelfActor()?.Address ?? 0, () => UiScale, holeSeeThrough.PastYou, perf.Time);   // (/slappy draw)
         // (each window samples the same buttons at its own pace)
         MainTiles MakeTiles() => new(mainConfig, holdHandsKey, carrying, tailDrag, kissControls, hugging, leashes, leashCommands,
-            fight, phone, phoneSnap, dangleWindow!, faceWindow!, signSelection, signsWindow!, props, rpWindow, characterStatus!, games!);
+            fight, phone, phoneSnap, dangleWindow!, faceWindow!, signSelection, signsWindow!, props, rpWindow, characterStatus!, games!, marker.Window);
         // (registered first, before the windows its buttons open)
         var mainPanel = new Lazy<MainPanel>(() => new(mainConfig, bindings, MakeTiles(),
             new RightNow(mainConfig, holds, handGrabs, kissControls, hugging, carrying, leashes, fight,
-                animationSync, propDoings, toybox, toyRemote, grabTits!, scene, pairs, phone),
+                animationSync, propDoings, toybox, toyRemote, grabTits!, scene, pairs, phone, marker.Window),
             interactionStop!, Ghosts, introWindow!, devWindow!, statsWindow!, optionsWindow!,
             quickBarWindow!, quickBar!,
             dpsButtons.Value, hearts!, dpsCommands!, pluginLinks, animationSync,
@@ -1151,7 +1152,6 @@ public sealed partial class Plugin : IDalamudPlugin {
         toysFrame = new ToysFrame(mainConfig, keys, ownToys, toyRemote, toyPosing);
         commandKeys = new CommandKeys(keys, hearts, carrying, tailDrag, leashCommands, hugging);
         frameStart = new FrameStart(mainConfig, mouseOwner, leashMouse, perf, perfWindow, keys, phone, hearts, devWindow, tuningWindow, settingsWindow, optionsWindow, introWindow);
-        var marker = new InkMarker(skinPicker, skinNow, overlay, Ghosts, handPoser, handFrame, placedHands, propModels, propPack, windows, () => SelfActor()?.Address ?? 0, () => UiScale, holeSeeThrough.PastYou, perf.Time);   // (/slappy draw)
         slashCommands = new SlashCommands(
             new(settingsWindow, optionsWindow, introWindow, dangleWindow, faceWindow, signsWindow, rpWindow, games.Window, quickBarWindow, dpsWindow, gposeWindow, remoteToyWindow),
             new(devKey, devWindow, tuningWindow, perfWindow, faceCaptureWindow, timelineWindow, dpsDevWindow, handDemoWindow, perf, propBench, shots, propModels, floorDebug, bodyView,

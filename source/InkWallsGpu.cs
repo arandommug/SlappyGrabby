@@ -17,15 +17,34 @@ internal sealed unsafe class InkWallsGpu(nint device) : IDisposable {
     private Decal[] decals = [];
     private DecalRenderer? renderer;
 
-    public bool Draw(ID3D11DeviceContext* immediate, ID3D11Texture2D* backbuffer, ID3D11Texture2D* sceneDepth, Vector2 sceneSize,
-        InkPlate[] plates, in Matrix4x4 through, Vector3 eye) {
+    /// <summary>The renderer is there. False: it's being made.</summary>
+    public bool Ready() {
+        if(renderer != null || making.TryTake(out renderer)) return true;
         var on = device;
-        if(renderer == null && !making.TryTake(out renderer)) {
-            making.TryStart(() => new DecalRenderer((ID3D11Device*)on));
-            return false;
-        }
+        making.TryStart(() => new DecalRenderer((ID3D11Device*)on));
+        return false;
+    }
+
+    // (all three once Ready)
+
+    /// <summary>Onto the finished picture.</summary>
+    public bool Draw(ID3D11DeviceContext* immediate, ID3D11Texture2D* backbuffer, ID3D11Texture2D* sceneDepth, Vector2 sceneSize,
+        InkPlate[] plates, in Matrix4x4 through, Vector3 eye) =>
+        renderer!.Draw(immediate, backbuffer, sceneDepth, sceneSize, through, eye, Decals(immediate, plates));
+
+    /// <summary>Into the surfaces' own colours, before they're lit.</summary>
+    public void Paint(ID3D11DeviceContext* immediate, ID3D11Texture2D* colours, ID3D11Texture2D* sceneDepth, Vector2 used,
+        InkPlate[] plates, in Matrix4x4 through, Vector3 eye, float reflects) =>
+        renderer!.DrawColours(immediate, colours, sceneDepth, used, through, eye, Decals(immediate, plates), reflects);
+
+    /// <summary>What glows, into the scene's light.</summary>
+    public void Shine(ID3D11DeviceContext* immediate, ID3D11Texture2D* light, ID3D11Texture2D* sceneDepth, Vector2 used,
+        InkPlate[] plates, in Matrix4x4 through, Vector3 eye, float strength) =>
+        renderer!.DrawGlow(immediate, light, sceneDepth, used, through, eye, Decals(immediate, plates), strength);
+
+    private ReadOnlySpan<Decal> Decals(ID3D11DeviceContext* immediate, InkPlate[] plates) {
         if(!ReferenceEquals(seen, plates)) Follow(immediate, plates);
-        return renderer!.Draw(immediate, backbuffer, sceneDepth, sceneSize, through, eye, decals);
+        return decals;
     }
 
     // (the drawing changed: what's new or painted on sent, what's gone let go of)
@@ -37,7 +56,7 @@ internal sealed unsafe class InkWallsGpu(nint device) : IDisposable {
             there.Add(plate.Key);
             if(!images.TryGetValue(plate.Key, out var held)) images[plate.Key] = held = (new DecalImage((ID3D11Device*)device, InkTile.Side), null);
             if(!ReferenceEquals(held.Sent, plate.Image)) {
-                held.Image.Write(immediate, plate.Image.Pixels);
+                held.Image.Write(immediate, plate.Image.Pixels.AsSpan(0, InkTile.Bytes), plate.Image.Pixels.AsSpan(InkTile.Bytes));
                 images[plate.Key] = (held.Image, plate.Image);
             }
             decals[i] = new Decal {

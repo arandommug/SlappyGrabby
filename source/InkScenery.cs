@@ -36,6 +36,8 @@ internal sealed class InkScenery(Overlay overlay, Func<long, PictureFor, bool> G
 
     /// <summary>Spots queued that aren't known yet.</summary>
     internal bool Waiting => waiting.Count > 0;
+    /// <summary>How many those are.</summary>
+    internal int Queued => waiting.Count;
 
     /// <summary>A new stroke.</summary>
     internal void Begin() {
@@ -116,13 +118,25 @@ internal sealed class InkScenery(Overlay overlay, Func<long, PictureFor, bool> G
         return false;
     }
 
-    private bool? Seen(DepthPatch patch, Vector2 spot, Vector3 camera, bool stroke, out Vector3 at, out Vector3 normal) {
-        (at, normal) = (default, default);
+    // (where in a look a place on the screen is, <paramref name="apart"/> kept from its edge. False: it doesn't cover it)
+    private static bool In(DepthPatch patch, Vector2 spot, int apart, out int x, out int y) {
         var view = ImGui.GetMainViewport();
         var off = ((spot - view.Pos) / view.Size - patch.Centre) * view.Size / (Radius * view.Size.Y);
-        if(MathF.Abs(off.X) > 0.85f || MathF.Abs(off.Y) > 0.85f) return null;
-        const int side = DepthProbe.Side, apart = 4;
-        int x = Math.Clamp((int)((off.X + 1) / 2 * side), apart, side - 1 - apart), y = Math.Clamp((int)((off.Y + 1) / 2 * side), apart, side - 1 - apart);
+        const int side = DepthProbe.Side;
+        x = Math.Clamp((int)((off.X + 1) / 2 * side), apart, side - 1 - apart);
+        y = Math.Clamp((int)((off.Y + 1) / 2 * side), apart, side - 1 - apart);
+        return MathF.Abs(off.X) <= 0.85f && MathF.Abs(off.Y) <= 0.85f;
+    }
+
+    /// <summary>What was just seen at a place on the screen, you as much as a thing: how far off it is says how big what's
+    /// drawn there looks. Null: not looked there just now.</summary>
+    internal Vector3? SeenAt(Vector2 spot) =>
+        overlay.Seen is { } look && Environment.TickCount64 - look.At < 300 && In(look.Patch, spot, 0, out var x, out var y) ? look.Patch[x, y] : null;
+
+    private bool? Seen(DepthPatch patch, Vector2 spot, Vector3 camera, bool stroke, out Vector3 at, out Vector3 normal) {
+        (at, normal) = (default, default);
+        const int apart = 4;
+        if(!In(patch, spot, apart, out var x, out var y)) return null;
         if(patch[x, y] is not { } there) {
             Refused = "nothing seen there";
             return false;

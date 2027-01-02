@@ -9,7 +9,7 @@ namespace GrabbySlappy;
 
 /// <summary>Your arm while you draw: the hand is asked to where it'd hold a marker with its tip on the spot, elbow, shoulder
 /// and back going as APE's arm guide has them, and a lipstick is put in it as that marker.</summary>
-internal sealed class InkArm(InkBook book, InkPen pen, HandPoser handPoser, HandFrame handFrame, SkinNow skinNow, PropModels models, PropPack pack, PlacedHands placedHands, InkLean lean, Func<nint> self) {
+internal sealed class InkArm(InkBook book, InkPen pen, InkStyle style, HandPoser handPoser, HandFrame handFrame, SkinNow skinNow, PropModels models, PropPack pack, PlacedHands placedHands, InkLean lean, Func<nint> self) {
     private const string Marker = "rp_lipstick";
     private const float TipAt = 0.088f, HeldAt = 0.030f;   // (m along it, from its foot: as its catalog entry has its tip and grip)
 
@@ -38,7 +38,7 @@ internal sealed class InkArm(InkBook book, InkPen pen, HandPoser handPoser, Hand
     /// <summary>(The bone update, with the other posed hands.)</summary>
     internal unsafe void Reach() {
         var who = self();
-        var tip = pen.Tip;
+        var tip = style.Moves ? pen.Tip : null;   // (switched off in a stroke: the arm goes back down as after one)
         holding = null;
         if(who == 0 || !pen.Out && weight <= 0) {
             Rest();

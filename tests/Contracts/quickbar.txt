@@ -10,6 +10,7 @@ Fun | main:fight | Fight
 Fun | main:phone | Phone
 Fun | main:dangle | Dangle
 Fun | main:balloon | Balloon
+Fun | main:marker | Marker
 Character | main:face | Face
 Character | main:signs | Signs
 Character | main:props | RP Props
